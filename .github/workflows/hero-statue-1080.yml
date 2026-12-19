@@ -1,0 +1,29 @@
+name: Hero Statue 1080 HEVC Alpha
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hero-statue-1080.yml']
+permissions: {}
+jobs:
+  encode:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch and verify public source
+        run: |
+          curl -fsSL --retry 3 'https://blvckcrown.ru/wp-content/uploads/2026/11/hero-statue-v4.webm?v=20261111b' -o statue.webm
+          echo 'b0aa4865a9f59c1f59bb0b545f55c95249e0968f35b5181acc09ebbc9d203806  statue.webm' | shasum -a 256 -c -
+      - name: Install FFmpeg
+        run: |
+          brew install ffmpeg
+          echo "$(brew --prefix ffmpeg)/bin" >> "$GITHUB_PATH"
+      - name: Encode HEVC with alpha
+        run: |
+          ffmpeg -hide_banner -c:v libvpx-vp9 -i statue.webm -vf 'fps=24,format=gbrap,premultiply=inplace=1,setparams=alpha_mode=premultiplied,format=bgra' -an -c:v hevc_videotoolbox -allow_sw 1 -alpha_quality 1.0 -b:v 5000k -tag:v hvc1 -movflags +faststart hero-statue-v4-alpha.mov
+          ffprobe -hide_banner hero-statue-v4-alpha.mov
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hero-statue-v4-alpha
+          path: hero-statue-v4-alpha.mov
+          if-no-files-found: error
